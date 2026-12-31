@@ -15,7 +15,7 @@ from app.extensions import db
 from app.intelligence.coordinator import enrich_indicator
 from app.models import Alert, AttachmentRecord, IOC, Investigation, InvestigationIOC
 from app.services.ai_insights_service import generate_ai_insights
-from app.services.bootstrap import get_app_settings_dict
+from app.services.bootstrap import get_active_analyst_name, get_app_settings_dict
 from app.utils.security import quarantine_filename
 
 
@@ -138,8 +138,7 @@ def process_email_upload(uploaded_file=None, sample_name: str = "") -> Investiga
             raise ValueError("Uploaded email file is empty.")
 
     _save_quarantine_bytes(filename, raw_bytes)
-    settings = get_app_settings_dict()
-    analyst_name = settings.get("analyst_name", current_app.config.get("DEFAULT_ANALYST_NAME", "Shoheb"))
+    analyst_name = get_active_analyst_name("SOC Analyst")
 
     parsed = analyze_email_bytes(filename, raw_bytes)
     signals = list(parsed["signals"])
@@ -332,7 +331,7 @@ def run_domain_investigation(domain: str, include_network: bool = True) -> Inves
         ai_insights=ai_insights,
         raw_content_preview=f"Domain: {domain}\nWHOIS: {whois_info}\nDNS: {dns_rec}\nSSL: {ssl_info}",
         analysis_duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-        analyst_name=get_app_settings_dict().get("analyst_name", "Shoheb"),
+        analyst_name=get_active_analyst_name("SOC Analyst"),
     )
     db.session.add(inv)
     db.session.flush()
@@ -392,7 +391,7 @@ def run_ip_investigation(ip_address: str, include_network: bool = True) -> Inves
         ai_insights=ai_insights,
         raw_content_preview=f"IP: {ip_address} ({ip_res['version']})\nPTR: {ip_res['ptr']}\nGeo: {geo}",
         analysis_duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-        analyst_name=get_app_settings_dict().get("analyst_name", "Shoheb"),
+        analyst_name=get_active_analyst_name("SOC Analyst"),
     )
     db.session.add(inv)
     db.session.flush()
@@ -453,7 +452,7 @@ def run_url_investigation(target_url: str) -> Investigation:
         ai_insights=ai_insights,
         raw_content_preview=f"Safe Static URL Inspection (Never Visited Directly)\nURL: {target_url}\nFlags: {u_res['flags']}",
         analysis_duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-        analyst_name=get_app_settings_dict().get("analyst_name", "Shoheb"),
+        analyst_name=get_active_analyst_name("SOC Analyst"),
     )
     db.session.add(inv)
     db.session.flush()
@@ -508,7 +507,7 @@ def run_hash_investigation(file_hash: str, hash_type: str) -> Investigation:
         file_hash_sha256=file_hash if hash_type == "SHA256" else None,
         raw_content_preview=f"Hash Type: {hash_type}\nDigest: {file_hash}\nLocal Matches: {local_res['local_matches']}",
         analysis_duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-        analyst_name=get_app_settings_dict().get("analyst_name", "Shoheb"),
+        analyst_name=get_active_analyst_name("SOC Analyst"),
     )
     db.session.add(inv)
     db.session.flush()
@@ -578,7 +577,7 @@ def run_file_investigation(uploaded_file) -> Investigation:
             f"Entropy: {f_res['entropy']}\nZIP Inspection: {f_res.get('zip_inspection')}"
         ),
         analysis_duration_ms=max(1, int((time.perf_counter() - t0) * 1000)),
-        analyst_name=get_app_settings_dict().get("analyst_name", "Shoheb"),
+        analyst_name=get_active_analyst_name("SOC Analyst"),
     )
     db.session.add(inv)
     db.session.flush()

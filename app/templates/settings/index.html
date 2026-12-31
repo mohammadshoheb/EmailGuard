@@ -21,7 +21,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="eg-field">
           <label class="eg-label">SOC Analyst Display Name</label>
-          <input type="text" name="analyst_name" value="{{ settings.get('analyst_name', analyst_name) }}" class="eg-input" required>
+          <input type="text" name="analyst_name" value="{{ active_analyst }}" class="eg-input" placeholder="Enter your name...">
         </div>
         <div class="eg-field">
           <label class="eg-label">SOC Environment Label</label>

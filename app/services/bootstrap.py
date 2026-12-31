@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import os
 
-from flask import current_app
+from flask import current_app, has_request_context, session
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
@@ -90,8 +90,9 @@ def ensure_default_records() -> None:
             )
             changed = True
 
+    env_default_analyst = (current_app.config.get("DEFAULT_ANALYST_NAME") or "").strip()
     default_settings = {
-        "analyst_name": current_app.config.get("DEFAULT_ANALYST_NAME", "Shoheb"),
+        "analyst_name": env_default_analyst,
         "soc_environment": current_app.config.get("SOC_ENVIRONMENT", "Production SOC"),
         "auto_enrich_iocs": "true",
         "defang_display": "true",
@@ -99,8 +100,12 @@ def ensure_default_records() -> None:
         "last_heartbeat": datetime.now(timezone.utc).isoformat(),
     }
     for key, val in default_settings.items():
-        if not AppSetting.query.filter_by(key=key).first():
+        existing_row = AppSetting.query.filter_by(key=key).first()
+        if not existing_row:
             db.session.add(AppSetting(key=key, value=val))
+            changed = True
+        elif key == "analyst_name" and existing_row.value == "Shoheb" and env_default_analyst != "Shoheb":
+            existing_row.value = env_default_analyst
             changed = True
 
     if changed:
@@ -114,3 +119,15 @@ def get_app_settings_dict() -> dict[str, str]:
     """Return all application settings as a dictionary."""
     rows = AppSetting.query.all()
     return {row.key: row.value for row in rows}
+
+
+def get_active_analyst_name(default_fallback: str = "") -> str:
+    """Return the active SOC analyst name for the current session (or optional env fallback)."""
+    if has_request_context():
+        sess_name = (session.get("analyst_name") or "").strip()
+        if sess_name:
+            return sess_name
+    env_name = (current_app.config.get("DEFAULT_ANALYST_NAME") or "").strip()
+    if env_name:
+        return env_name
+    return default_fallback

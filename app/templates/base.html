@@ -178,16 +178,28 @@
 
           <!-- Analyst Profile Dropdown -->
           <div class="eg-dropdown-wrap" id="egProfileWrap">
-            <button type="button" class="eg-profile-btn" id="egProfileBtn" aria-expanded="false">
-              <span class="eg-avatar">{{ (analyst_name[:1] or 'S')|upper }}</span>
-              <span class="eg-profile-name">{{ analyst_name }}</span>
+            <button type="button" class="eg-profile-btn {% if not analyst_configured %}is-unset{% endif %}" id="egProfileBtn" aria-expanded="false">
+              <span class="eg-avatar">{{ (analyst_name[:1]|upper) if analyst_configured else '?' }}</span>
+              <span class="eg-profile-name">{{ analyst_name if analyst_configured else 'Enter your name' }}</span>
               <svg class="eg-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
             </button>
             <div class="eg-dropdown-panel eg-profile-panel" id="egProfilePanel">
               <div class="eg-profile-meta">
-                <strong>{{ analyst_name }}</strong>
+                <strong>{{ analyst_name if analyst_configured else 'No Analyst Set' }}</strong>
                 <span>{{ soc_environment }}</span>
               </div>
+              <form action="{{ url_for('main.set_analyst_profile') }}" method="post" class="eg-profile-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="analyst_name" value="{{ analyst_name }}" class="eg-input eg-input--sm" placeholder="Enter your name..." maxlength="100" required aria-label="Enter your analyst name">
+                <div class="eg-btn-row" style="margin-top:6px;">
+                  <button type="submit" name="action" value="set" class="eg-btn eg-btn--primary eg-btn--sm" style="flex:1;">
+                    {{ 'Switch Analyst' if analyst_configured else 'Set Analyst' }}
+                  </button>
+                  {% if analyst_configured %}
+                    <button type="submit" name="action" value="clear" class="eg-btn eg-btn--secondary eg-btn--sm" formnovalidate>Clear</button>
+                  {% endif %}
+                </div>
+              </form>
               <a href="{{ url_for('investigations.new_investigation') }}" class="eg-dropdown-link">New Investigation</a>
               <a href="{{ url_for('intelligence.api_config') }}" class="eg-dropdown-link">API Configuration</a>
               <a href="{{ url_for('settings.index') }}" class="eg-dropdown-link">SOC Settings</a>
@@ -212,6 +224,22 @@
 
       <!-- Main Workspace -->
       <main class="eg-content">
+        {% if not analyst_configured %}
+          <section class="eg-analyst-banner" aria-label="Set Active SOC Analyst">
+            <div class="eg-analyst-banner-info">
+              <span class="eg-avatar">?</span>
+              <div>
+                <div class="eg-analyst-banner-title">Active SOC Analyst Profile Not Set</div>
+                <div class="eg-analyst-banner-sub">Enter your name below to attribute investigations, analyst notes, and PDF reports to you.</div>
+              </div>
+            </div>
+            <form action="{{ url_for('main.set_analyst_profile') }}" method="post" class="eg-analyst-banner-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="analyst_name" class="eg-input" placeholder="Enter your name..." maxlength="100" required aria-label="Analyst Name">
+              <button type="submit" name="action" value="set" class="eg-btn eg-btn--primary eg-btn--sm">Set as Analyst</button>
+            </form>
+          </section>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
     </div>

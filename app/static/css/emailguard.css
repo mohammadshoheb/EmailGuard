@@ -489,8 +489,66 @@ a:hover {
 }
 
 .eg-profile-panel {
-  width: 210px;
-  padding: 6px;
+  width: 260px;
+  padding: 8px;
+}
+
+.eg-profile-btn.is-unset {
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 0 14px rgba(37, 99, 235, 0.25);
+}
+
+.eg-profile-form {
+  padding: 8px 6px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 6px;
+}
+
+.eg-input--sm {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+}
+
+.eg-analyst-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(29, 78, 216, 0.16) 0%, rgba(124, 58, 237, 0.12) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.36);
+}
+
+.eg-analyst-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eg-analyst-banner-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.eg-analyst-banner-sub {
+  font-size: 0.77rem;
+  color: #93c5fd;
+}
+
+.eg-analyst-banner-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eg-analyst-banner-form .eg-input {
+  width: 220px;
+  padding: 8px 12px;
 }
 
 .eg-dropdown-head {

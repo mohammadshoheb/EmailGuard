@@ -28,7 +28,7 @@ class Investigation(db.Model):
     file_hash_sha256 = db.Column(db.String(64), nullable=True, index=True)
     file_size_bytes = db.Column(db.Integer, nullable=True)
     analysis_duration_ms = db.Column(db.Integer, nullable=False, default=0)
-    analyst_name = db.Column(db.String(100), nullable=False, default="Shoheb")
+    analyst_name = db.Column(db.String(100), nullable=False, default="Unassigned Analyst")
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, index=True)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -71,7 +71,7 @@ class InvestigationNote(db.Model):
     investigation_id = db.Column(
         db.Integer, db.ForeignKey("investigations.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    author = db.Column(db.String(100), nullable=False, default="Shoheb")
+    author = db.Column(db.String(100), nullable=False, default="Unassigned Analyst")
     content = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 

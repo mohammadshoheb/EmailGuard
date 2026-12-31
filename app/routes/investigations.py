@@ -3,7 +3,7 @@ from sqlalchemy import or_
 
 from app.extensions import db
 from app.models import Investigation, InvestigationNote
-from app.services.bootstrap import get_app_settings_dict
+from app.services.bootstrap import get_active_analyst_name
 
 investigations_bp = Blueprint("investigations", __name__)
 
@@ -125,8 +125,7 @@ def add_note(uid: str):
         flash("Note content cannot be empty.", "warning")
         return redirect(url_for("investigations.detail", uid=uid))
 
-    settings = get_app_settings_dict()
-    author = settings.get("analyst_name", "Shoheb")
+    author = get_active_analyst_name("SOC Analyst")
     note = InvestigationNote(investigation_id=inv.id, author=author, content=content)
     db.session.add(note)
     db.session.commit()

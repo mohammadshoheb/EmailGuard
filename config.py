@@ -54,8 +54,8 @@ class Config:
     THREAT_INTEL_CACHE_TTL_HOURS = int(os.environ.get("THREAT_INTEL_CACHE_TTL_HOURS", 6))
     HTTP_TIMEOUT_SECONDS = int(os.environ.get("HTTP_TIMEOUT_SECONDS", 12))
 
-    # Default Analyst Profile
-    DEFAULT_ANALYST_NAME = os.environ.get("ANALYST_NAME", "Shoheb")
+    # Default Analyst Profile (empty by default so users enter their own name)
+    DEFAULT_ANALYST_NAME = os.environ.get("ANALYST_NAME", "")
     SOC_ENVIRONMENT = os.environ.get("SOC_ENVIRONMENT", "Production SOC")
 
 

@@ -1,4 +1,6 @@
-from flask import Blueprint, jsonify, redirect, render_template, request, url_for
+from urllib.parse import urlparse
+
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy import or_, text
 
 from app.extensions import db
@@ -6,6 +8,15 @@ from app.models import Alert, IOC, Investigation
 from app.services.dashboard_service import get_dashboard_data
 
 main_bp = Blueprint("main", __name__)
+
+
+def _safe_redirect_target() -> str:
+    ref = request.referrer or ""
+    if ref:
+        parsed = urlparse(ref)
+        if not parsed.netloc or parsed.netloc == request.host:
+            return parsed.path + (f"?{parsed.query}" if parsed.query else "")
+    return url_for("main.dashboard")
 
 
 @main_bp.route("/")
@@ -77,6 +88,26 @@ def mark_all_alerts_read():
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return jsonify({"ok": True})
     return redirect(request.referrer or url_for("main.dashboard"))
+
+
+@main_bp.route("/profile/analyst", methods=["POST"])
+def set_analyst_profile():
+    """Set or clear the active SOC analyst name in the user's session."""
+    action = (request.form.get("action") or "set").strip().lower()
+    if action == "clear":
+        session.pop("analyst_name", None)
+        flash("Analyst profile cleared. Enter a new name anytime.", "info")
+        return redirect(_safe_redirect_target())
+
+    raw_name = " ".join((request.form.get("analyst_name") or "").split())[:100]
+    if not raw_name:
+        flash("Please enter a valid analyst name.", "warning")
+        return redirect(_safe_redirect_target())
+
+    session.permanent = True
+    session["analyst_name"] = raw_name
+    flash(f"Active SOC Analyst set to {raw_name}.", "success")
+    return redirect(_safe_redirect_target())
 
 
 @main_bp.route("/health")
