@@ -1,7 +1,8 @@
-import os
 from datetime import datetime, timezone
+import os
 
 from flask import current_app
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import APIConfig, AppSetting
@@ -103,7 +104,10 @@ def ensure_default_records() -> None:
             changed = True
 
     if changed:
-        db.session.commit()
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
 
 
 def get_app_settings_dict() -> dict[str, str]:

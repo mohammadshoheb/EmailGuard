@@ -17,7 +17,10 @@ class Config:
     APP_SUBTITLE = "SOC Email Analysis Platform"
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-emailguard-change-in-prod-8f9c2a1e4d7b"
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'instance' / 'emailguard.db'}"
+    _raw_db_url = os.environ.get("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'instance' / 'emailguard.db'}"
+    if _raw_db_url.startswith("postgres://"):
+        _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+    SQLALCHEMY_DATABASE_URI = _raw_db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,

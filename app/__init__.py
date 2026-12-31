@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from flask import Flask, render_template
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from app.extensions import csrf, db
@@ -16,6 +17,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         instance_relative_config=True,
     )
     flask_app.config.from_object(config_class)
+    flask_app.wsgi_app = ProxyFix(flask_app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     # Ensure required runtime directories exist
     for folder_key in ("INSTANCE_FOLDER", "UPLOAD_FOLDER", "REPORT_FOLDER", "SAMPLES_FOLDER"):
