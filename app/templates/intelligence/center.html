@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Threat Intelligence Center — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">Threat Intelligence Center</span>
+    </div>
+    <a href="{{ url_for('intelligence.api_config') }}" class="eg-btn eg-btn--primary eg-btn--sm">Configure API Keys</a>
+  </div>
+
+  <div class="eg-card" style="margin-bottom:16px;">
+    <div class="eg-card-head">
+      <h2 class="eg-card-title">{{ icon('search', 'eg-svg-18') }} Multi-Provider Threat Intelligence Lookup</h2>
+      <span class="eg-badge eg-badge--info">Cached &amp; Rate-Limited</span>
+    </div>
+    <form method="post" action="{{ url_for('intelligence.center') }}" style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <select name="ioc_type" class="eg-select" style="width:140px;">
+        {% for t in ['ip', 'domain', 'url', 'hash'] %}
+          <option value="{{ t }}" {% if lookup_type == t %}selected{% endif %}>{{ t|upper }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="ioc_value" value="{{ lookup_target }}" class="eg-input eg-mono" style="flex:1; min-width:240px;" placeholder="Enter IP, domain, URL, or MD5/SHA1/SHA256 hash..." required>
+      <button type="submit" class="eg-btn eg-btn--primary">Query Providers</button>
+    </form>
+
+    {% if lookup_bundle %}
+      <div class="eg-divider"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <span class="eg-mono">Target: <strong>{{ lookup_target }}</strong></span>
+        <span class="eg-badge eg-badge--{{ lookup_bundle.overall_reputation|lower }}">Reputation: {{ lookup_bundle.overall_reputation }}</span>
+      </div>
+      <div class="eg-table-wrap">
+        <table class="eg-table">
+          <thead><tr><th>Provider</th><th>Status</th><th>Finding</th><th>Reputation</th><th>Timestamp</th></tr></thead>
+          <tbody>
+            {% for pr in lookup_bundle.providers %}
+              <tr>
+                <td><strong>{{ pr.provider }}</strong></td>
+                <td><span class="eg-badge eg-badge--{{ 'clean' if pr.status == 'ok' else 'muted' }}">{{ pr.status }}</span></td>
+                <td>{{ pr.summary }}</td>
+                <td><span class="eg-badge eg-badge--{{ pr.reputation|lower }}">{{ pr.reputation }}</span></td>
+                <td class="eg-mono">{{ pr.timestamp }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="eg-analysis-grid" style="margin-bottom:16px;">
+    {% for p in providers %}
+      <div class="eg-module-card" style="min-height:170px;">
+        <div>
+          <div class="eg-card-head">
+            <h3 class="eg-card-title">{{ icon('intel', 'eg-svg-18') }} {{ p.display_name }}</h3>
+            {% if p.configured and p.is_enabled %}
+              <span class="eg-badge eg-badge--clean">Active</span>
+            {% elif p.configured %}
+              <span class="eg-badge eg-badge--warning">Disabled</span>
+            {% else %}
+              <span class="eg-badge eg-badge--muted">Not Configured</span>
+            {% endif %}
+          </div>
+          <p style="font-size:0.8rem; color:#94a3b8; margin:0 0 10px;">{{ p.description }}</p>
+        </div>
+        <div class="eg-kv-row" style="font-size:0.76rem;">
+          <span class="eg-kv-key">Rate Limit:</span>
+          <span class="eg-kv-val">{{ p.rate_limit_rpm }} req/min · {{ p.last_status }}</span>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="eg-card">
+    <div class="eg-card-head">
+      <h2 class="eg-card-title">{{ icon('layers', 'eg-svg-18') }} Cached Threat Intelligence Responses</h2>
+    </div>
+    {% if recent_cache %}
+      <div class="eg-table-wrap">
+        <table class="eg-table">
+          <thead><tr><th>Provider</th><th>Type</th><th>Indicator</th><th>Status</th><th>Fetched</th></tr></thead>
+          <tbody>
+            {% for c in recent_cache %}
+              <tr>
+                <td><strong>{{ c.provider }}</strong></td>
+                <td><span class="eg-badge eg-badge--muted">{{ c.ioc_type|upper }}</span></td>
+                <td class="eg-mono">{{ c.ioc_value }}</td>
+                <td><span class="eg-badge eg-badge--{{ 'clean' if c.status == 'ok' else 'warning' }}">{{ c.status }}</span></td>
+                <td class="eg-mono">{{ c.fetched_at|format_dt }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="eg-kv-key">No cached threat intelligence queries recorded yet.</p>
+    {% endif %}
+  </div>
+{% endblock %}

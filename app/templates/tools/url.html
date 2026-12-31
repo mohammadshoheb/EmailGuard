@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/recent_tool_history.html' import recent_table %}
+
+{% block title %}URL Investigation — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">URL Investigation</span>
+    </div>
+  </div>
+
+  <div class="eg-card">
+    <div class="eg-card-head">
+      <h2 class="eg-card-title">{{ icon('url', 'eg-svg-18') }} Safe URL Pattern &amp; Sandbox Reputation Inspection</h2>
+      <span class="eg-badge eg-badge--clean">Zero Direct Server Fetching</span>
+    </div>
+    <form method="post" action="{{ url_for('analyzers.url_investigation') }}" style="display:flex; gap:12px; flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="text" name="target_url" class="eg-input" style="flex:1; min-width:260px;" placeholder="Enter suspicious URL (e.g. https://login-verify.example/auth)" required>
+      <button type="submit" class="eg-btn eg-btn--primary">Analyze URL Safely</button>
+    </form>
+  </div>
+
+  {{ recent_table(recent, 'Recent URL Investigations') }}
+{% endblock %}

@@ -1,0 +1,683 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}{{ inv.uid }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+  {% include 'partials/kpi_strip.html' %}
+
+  {% set res = inv.analysis_results or {} %}
+  {% set email_meta = res.get('email_details', {}) %}
+  {% set headers_info = res.get('header_analysis', {}) %}
+  {% set url_info = res.get('url_analysis', {}) %}
+  {% set attach_info = res.get('attachment_analysis', {}) %}
+  {% set ioc_summary = res.get('ioc_summary', {}) %}
+  {% set intel_summary = res.get('threat_intel_summary', {}) %}
+  {% set ai_data = inv.ai_insights or {} %}
+  {% set theme = inv.risk_level|risk_theme %}
+  {% set arc_len = 216.77 %}
+  {% set dash_offset = arc_len * (1 - (inv.risk_score / 100.0)) %}
+
+  <!-- Breadcrumb + Case Status Control -->
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <a href="{{ url_for('investigations.history') }}">Investigations</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">{{ inv.uid }}</span>
+    </div>
+
+    <form action="{{ url_for('investigations.update_status', uid=inv.uid) }}" method="post" style="display:flex; align-items:center; gap:8px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span class="eg-badge eg-badge--{{ inv.status|lower|replace(' ', '-') }}">Status: {{ inv.status }}</span>
+      <select name="status" class="eg-select" style="width:auto; padding:6px 10px; font-size:0.78rem;" aria-label="Case Status">
+        {% for st in valid_statuses %}
+          <option value="{{ st }}" {% if inv.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="eg-btn eg-btn--secondary eg-btn--sm">Update Status</button>
+    </form>
+  </div>
+
+  <!-- Row 1: Email/Target Details Card + Risk Verdict Hero Card -->
+  <div class="eg-inv-hero-grid">
+    <!-- Left Card: Target / Email Details -->
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h2 class="eg-card-title">
+          <span style="color: #3b82f6;">{{ icon('send', 'eg-svg-18') }}</span>
+          {% if inv.investigation_type == 'email' %}Email Details{% else %}{{ inv.investigation_type|upper }} Target Details{% endif %}
+        </h2>
+        <span class="eg-mono" style="font-size:0.74rem; color:#64748b;">{{ inv.uid }}</span>
+      </div>
+
+      <div class="eg-kv-list">
+        {% if inv.investigation_type == 'email' %}
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Subject:</span>
+            <span class="eg-kv-val eg-kv-val--strong">{{ email_meta.get('subject', inv.target) }}</span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">From:</span>
+            <span class="eg-kv-val">
+              <span>{{ email_meta.get('from', '—') }}</span>
+              {% if headers_info.get('domain_mismatch') or headers_info.get('spoofing_detected') %}
+                <span style="color:#ef4444;" title="Spoofing or mismatch detected">{{ icon('alert_triangle', 'eg-svg-16') }}</span>
+              {% endif %}
+            </span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">To:</span>
+            <span class="eg-kv-val">{{ email_meta.get('to', '—') }}</span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Date:</span>
+            <span class="eg-kv-val">{{ email_meta.get('date', inv.created_at|format_dt) }}</span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Size:</span>
+            <span class="eg-kv-val">{{ inv.file_size_bytes|format_bytes }}</span>
+          </div>
+        {% else %}
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Target:</span>
+            <span class="eg-kv-val eg-kv-val--strong eg-mono">{{ inv.target|defang if (defang_display and inv.investigation_type in ['domain', 'url']) else inv.target }}</span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Module:</span>
+            <span class="eg-kv-val">{{ inv.investigation_type|upper }} Investigation</span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Analyzed:</span>
+            <span class="eg-kv-val">{{ inv.created_at|format_dt }}</span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Duration:</span>
+            <span class="eg-kv-val">{{ inv.analysis_duration_ms|format_duration }}</span>
+          </div>
+          <div class="eg-kv-row">
+            <span class="eg-kv-key">Analyst:</span>
+            <span class="eg-kv-val">{{ inv.analyst_name }}</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="eg-divider"></div>
+
+      <div class="eg-attachment-inline">
+        <span style="color: #93c5fd;">{{ icon('paperclip', 'eg-svg-16') }}</span>
+        <span class="eg-kv-key">Attachments:</span>
+        {% if inv.attachments %}
+          {% set first_att = inv.attachments[0] %}
+          <span class="eg-kv-val--strong">{{ first_att.filename }} ({{ first_att.size_bytes|format_bytes }})</span>
+          {% if inv.attachments|length > 1 %}
+            <span class="eg-badge eg-badge--muted">+{{ inv.attachments|length - 1 }} more</span>
+          {% endif %}
+          {% if first_att.is_suspicious %}
+            <span style="color:#ef4444;" title="Suspicious attachment">{{ icon('alert_triangle', 'eg-svg-16') }}</span>
+          {% endif %}
+        {% else %}
+          <span style="color: #94a3b8;">None detected</span>
+        {% endif %}
+      </div>
+
+      <div class="eg-btn-row">
+        <button type="button" class="eg-btn eg-btn--primary" id="egOpenRawBtn">
+          {{ icon('eye', 'eg-svg-16') }}
+          <span>{% if inv.investigation_type == 'email' %}View Raw Email{% else %}View Raw Evidence{% endif %}</span>
+        </button>
+        <a href="{{ url_for('reports.download', uid=inv.uid) }}" class="eg-btn eg-btn--secondary">
+          {{ icon('download', 'eg-svg-16') }}
+          <span>Download Report</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Right Card: Risk Verdict Banner -->
+    <div class="eg-verdict-card eg-verdict-card--{{ theme }}">
+      {% if theme in ['critical', 'high'] %}
+        <div class="eg-verdict-bg-art">
+          <img src="{{ url_for('static', filename='images/threat_banner_bg.png') }}" alt="" onerror="this.style.display='none'">
+        </div>
+      {% endif %}
+
+      <div class="eg-verdict-tag">
+        {{ icon('shield_check', 'eg-svg-16') }}
+        <span>{{ inv.threat_category }}</span>
+      </div>
+
+      <div class="eg-gauge-wrap">
+        <svg class="eg-gauge-svg" viewBox="0 0 120 120">
+          <circle class="eg-gauge-track" cx="60" cy="60" r="46" stroke-dasharray="216.77 289.03"></circle>
+          <circle class="eg-gauge-fill" cx="60" cy="60" r="46" stroke-dasharray="216.77 289.03" stroke-dashoffset="{{ '%.2f'|format(dash_offset) }}"></circle>
+        </svg>
+        <div class="eg-gauge-center">
+          <span class="eg-gauge-score">{{ inv.risk_score }}</span>
+          <span class="eg-gauge-denom">/100</span>
+        </div>
+      </div>
+
+      <div class="eg-verdict-content">
+        <div class="eg-verdict-title-row">
+          <span style="color: inherit;">
+            {% if theme in ['critical', 'high'] %}
+              {{ icon('alert_triangle', 'eg-svg-22') }}
+            {% else %}
+              {{ icon('shield_check', 'eg-svg-22') }}
+            {% endif %}
+          </span>
+          <span class="eg-verdict-level">{{ inv.risk_level }} Risk</span>
+        </div>
+        <div class="eg-verdict-headline">
+          {{ inv.verdict_summary or 'Investigation completed and scored.' }}
+        </div>
+        <div class="eg-verdict-desc">
+          {% if inv.risk_reasons %}
+            {{ inv.risk_reasons[:3]|map(attribute='rule')|join(', ') }}.
+          {% else %}
+            No high-risk indicators triggered during static and intelligence inspection.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-Tab Investigation Navigation Bar (Exact Reference Match) -->
+  <div class="eg-tabs-bar" role="tablist">
+    <button type="button" class="eg-tab-btn is-active" data-tab="overview">{{ icon('chart', 'eg-svg-16') }} Analysis Results</button>
+    <button type="button" class="eg-tab-btn" data-tab="headers">{{ icon('envelope', 'eg-svg-16') }} Header Analysis</button>
+    <button type="button" class="eg-tab-btn" data-tab="urls">{{ icon('url', 'eg-svg-16') }} URL Analysis</button>
+    <button type="button" class="eg-tab-btn" data-tab="attachments">{{ icon('paperclip', 'eg-svg-16') }} Attachment Analysis</button>
+    <button type="button" class="eg-tab-btn" data-tab="iocs">{{ icon('layers', 'eg-svg-16') }} IOC Extraction</button>
+    <button type="button" class="eg-tab-btn" data-tab="intel">{{ icon('intel', 'eg-svg-16') }} Threat Intelligence</button>
+    <button type="button" class="eg-tab-btn" data-tab="ai">{{ icon('sparkles', 'eg-svg-16') }} AI Insights</button>
+  </div>
+
+  <!-- Tab 1: Analysis Results (Exact 6-Card Grid) -->
+  <div class="eg-tab-pane is-active" data-tab-pane="overview">
+    <div class="eg-analysis-grid">
+      <!-- Card 1: Header / Technical Analysis -->
+      <div class="eg-module-card">
+        <div>
+          <div class="eg-card-head">
+            <h3 class="eg-card-title">
+              {% set auth_bad = headers_info.get('spf') == 'Fail' or headers_info.get('dkim') == 'Fail' or headers_info.get('dmarc') == 'Fail' %}
+              <span style="color: {{ '#ef4444' if auth_bad else '#22c55e' }};">{{ icon('check_circle' if not auth_bad else 'x_circle', 'eg-svg-18') }}</span>
+              <span>Header Analysis</span>
+            </h3>
+          </div>
+          <div class="eg-module-rows">
+            <div class="eg-module-row">
+              <span class="eg-module-key">SPF:</span>
+              <span class="eg-module-val eg-inline-status eg-inline-status--{{ 'pass' if headers_info.get('spf') == 'Pass' else 'fail' if headers_info.get('spf') == 'Fail' else 'muted' }}">
+                {{ headers_info.get('spf', 'Not Applicable') }}
+              </span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">DKIM:</span>
+              <span class="eg-module-val eg-inline-status eg-inline-status--{{ 'pass' if headers_info.get('dkim') == 'Pass' else 'fail' if headers_info.get('dkim') == 'Fail' else 'muted' }}">
+                {{ headers_info.get('dkim', 'Not Applicable') }}
+              </span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">DMARC:</span>
+              <span class="eg-module-val eg-inline-status eg-inline-status--{{ 'pass' if headers_info.get('dmarc') == 'Pass' else 'fail' if headers_info.get('dmarc') == 'Fail' else 'muted' }}">
+                {{ headers_info.get('dmarc', 'Not Applicable') }}
+              </span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">From Domain:</span>
+              <span class="eg-module-val eg-mono">{{ headers_info.get('from_domain', '—') }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Return-Path:</span>
+              <span class="eg-module-val eg-mono">{{ headers_info.get('return_path', '—') }}</span>
+            </div>
+          </div>
+        </div>
+        {% if headers_info.get('domain_mismatch') %}
+          <div class="eg-callout eg-callout--danger">{{ icon('alert_triangle', 'eg-svg-16') }} Domain mismatch detected!</div>
+        {% elif auth_bad %}
+          <div class="eg-callout eg-callout--danger">{{ icon('alert_triangle', 'eg-svg-16') }} Email authentication failure detected!</div>
+        {% else %}
+          <div class="eg-callout eg-callout--success">{{ icon('check_circle', 'eg-svg-16') }} No header spoofing mismatch detected.</div>
+        {% endif %}
+      </div>
+
+      <!-- Card 2: URL Analysis -->
+      <div class="eg-module-card">
+        <div>
+          <div class="eg-card-head">
+            <h3 class="eg-card-title">
+              <span style="color: #60a5fa;">{{ icon('url', 'eg-svg-18') }}</span>
+              <span>URL Analysis</span>
+            </h3>
+          </div>
+          <div class="eg-module-rows">
+            <div class="eg-module-row">
+              <span class="eg-module-key">URLs Found:</span>
+              <span class="eg-module-val">{{ url_info.get('total_count', 0) }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Suspicious URLs:</span>
+              <span class="eg-module-val" style="color: {{ '#f87171' if url_info.get('suspicious_count', 0) > 0 else '#e2e8f0' }};">{{ url_info.get('suspicious_count', 0) }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Malicious Domains:</span>
+              <span class="eg-module-val" style="color: {{ '#f87171' if url_info.get('malicious_domains', 0) > 0 else '#e2e8f0' }};">{{ url_info.get('malicious_domains', 0) }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Example:</span>
+              <span class="eg-module-val eg-mono">
+                {% set ex_url = url_info.get('example_url', '') %}
+                {% if ex_url %}
+                  <span class="eg-ellipsis" style="max-width: 195px;" title="{{ ex_url|defang if defang_display else ex_url }}">{{ ex_url|defang if defang_display else ex_url }}</span>
+                {% else %}
+                  None
+                {% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+        {% if url_info.get('suspicious_count', 0) > 0 or url_info.get('malicious_domains', 0) > 0 %}
+          <div class="eg-callout eg-callout--danger">{{ icon('alert_triangle', 'eg-svg-16') }} {{ url_info.get('alert_note', 'Suspicious or malicious URL indicators detected.') }}</div>
+        {% else %}
+          <div class="eg-callout eg-callout--success">{{ icon('check_circle', 'eg-svg-16') }} No malicious URL patterns identified.</div>
+        {% endif %}
+      </div>
+
+      <!-- Card 3: Attachment Analysis -->
+      <div class="eg-module-card">
+        <div>
+          <div class="eg-card-head">
+            <h3 class="eg-card-title">
+              <span style="color: #93c5fd;">{{ icon('paperclip', 'eg-svg-18') }}</span>
+              <span>Attachment Analysis</span>
+            </h3>
+          </div>
+          {% set att = inv.attachments[0] if inv.attachments else None %}
+          <div class="eg-module-rows">
+            <div class="eg-module-row">
+              <span class="eg-module-key">File Name:</span>
+              <span class="eg-module-val">{{ att.filename if att else 'None' }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">File Type:</span>
+              <span class="eg-module-val">{{ att.mime_type if att else '—' }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Size:</span>
+              <span class="eg-module-val">{{ att.size_bytes|format_bytes if att else '—' }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Status:</span>
+              <span class="eg-module-val" style="color: {{ '#fca5a5' if (att and att.is_suspicious) else '#6ee7b7' if att else '#94a3b8' }};">
+                {% if att and att.is_suspicious %}Suspicious File Type{% elif att %}Clean Static Profile{% else %}No Attachments{% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+        {% if att and (att.is_suspicious or att.is_archive) %}
+          <div class="eg-callout eg-callout--warning">{{ icon('alert_triangle', 'eg-svg-16') }} {{ 'Compressed archive or high-risk file type detected.' if att.is_archive else 'Suspicious executable/script attachment detected.' }}</div>
+        {% else %}
+          <div class="eg-callout eg-callout--info">{{ icon('shield_check', 'eg-svg-16') }} No hazardous attachments quarantined.</div>
+        {% endif %}
+      </div>
+
+      <!-- Card 4: IOC Extraction -->
+      <div class="eg-module-card">
+        <div>
+          <div class="eg-card-head">
+            <h3 class="eg-card-title">
+              <span style="color: #60a5fa;">{{ icon('layers', 'eg-svg-18') }}</span>
+              <span>IOC Extraction</span>
+            </h3>
+          </div>
+          <div class="eg-module-rows">
+            <div class="eg-module-row">
+              <span class="eg-module-key">IP Addresses:</span>
+              <span class="eg-module-val eg-mono">{{ ioc_summary.get('ip', 'None') }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Domains:</span>
+              <span class="eg-module-val eg-mono">{{ ioc_summary.get('domain', 'None') }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">URLs:</span>
+              <span class="eg-module-val eg-mono">{{ ioc_summary.get('url', 'None') }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Hashes:</span>
+              <span class="eg-module-val eg-mono">{{ ioc_summary.get('hash', 'None') }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="eg-card-footer-action">
+          <button type="button" class="eg-btn eg-btn--secondary eg-btn--sm" data-jump-tab="iocs">View All IOCs →</button>
+        </div>
+      </div>
+
+      <!-- Card 5: Threat Intelligence -->
+      <div class="eg-module-card">
+        <div>
+          <div class="eg-card-head">
+            <h3 class="eg-card-title">
+              <span style="color: #38bdf8;">{{ icon('intel', 'eg-svg-18') }}</span>
+              <span>Threat Intelligence</span>
+            </h3>
+          </div>
+          <div class="eg-module-rows">
+            <div class="eg-module-row">
+              <span class="eg-module-key">VirusTotal:</span>
+              <span class="eg-module-val">{{ intel_summary.get('virustotal', 'Not Configured') }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">AbuseIPDB:</span>
+              <span class="eg-module-val">{{ intel_summary.get('abuseipdb', 'Not Configured') }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">URLScan / OTX:</span>
+              <span class="eg-module-val">{{ intel_summary.get('urlscan_otx', 'Not Configured') }}</span>
+            </div>
+            <div class="eg-module-row">
+              <span class="eg-module-key">Reputation:</span>
+              <span class="eg-module-val">{{ intel_summary.get('reputation', 'Unavailable / Local Only') }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="eg-card-footer-action">
+          <button type="button" class="eg-btn eg-btn--secondary eg-btn--sm" data-jump-tab="intel">Check Details →</button>
+        </div>
+      </div>
+
+      <!-- Card 6: AI Insights -->
+      <div class="eg-module-card">
+        <div>
+          <div class="eg-card-head">
+            <h3 class="eg-card-title">
+              <span style="color: #a855f7;">{{ icon('sparkles', 'eg-svg-18') }}</span>
+              <span>AI Insights</span>
+            </h3>
+          </div>
+          <p class="eg-ai-card-copy">
+            {{ ai_data.get('summary', 'AI explanation synthesizes verified header, URL, attachment, and threat intelligence evidence once analysis completes.') }}
+          </p>
+        </div>
+        <div class="eg-ai-bot-art">
+          <img src="{{ url_for('static', filename='images/ai_insights_bot.png') }}" alt="" onerror="this.style.display='none'">
+        </div>
+        <div class="eg-card-footer-action" style="justify-content: flex-start; position: relative; z-index: 2;">
+          <button type="button" class="eg-btn eg-btn--primary eg-btn--sm" data-jump-tab="ai">Read Full Analysis →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Explainable Risk Reasons + Analyst Case Notes -->
+    <div class="eg-dash-grid-equal" style="margin-top: 16px;">
+      <div class="eg-card">
+        <div class="eg-card-head">
+          <h3 class="eg-card-title">{{ icon('shield_check', 'eg-svg-18') }} Explainable Risk Score Breakdown ({{ inv.risk_score }}/100)</h3>
+        </div>
+        {% if inv.risk_reasons %}
+          <div class="eg-kv-list">
+            {% for r in inv.risk_reasons %}
+              <div class="eg-callout eg-callout--{{ 'danger' if r.get('points', 0) >= 20 else 'warning' if r.get('points', 0) > 0 else 'info' }}">
+                <span class="eg-badge eg-badge--{{ r.get('severity', 'info')|lower }}">+{{ r.get('points', 0) }}</span>
+                <div>
+                  <strong>{{ r.get('rule', 'Signal') }}</strong>
+                  <div style="font-size:0.75rem; opacity:0.88;">{{ r.get('detail', '') }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="eg-kv-key">No risk penalty rules triggered (Score: 0/100).</p>
+        {% endif %}
+      </div>
+
+      <div class="eg-card">
+        <div class="eg-card-head">
+          <h3 class="eg-card-title">{{ icon('reports', 'eg-svg-18') }} Analyst Case Notes ({{ inv.notes|length }})</h3>
+        </div>
+        <form action="{{ url_for('investigations.add_note', uid=inv.uid) }}" method="post" style="margin-bottom: 12px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <textarea name="content" rows="2" class="eg-textarea" placeholder="Add SOC triage observation, containment action, or escalation note..." required></textarea>
+          <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
+            <button type="submit" class="eg-btn eg-btn--primary eg-btn--sm">Save Note</button>
+          </div>
+        </form>
+        {% if inv.notes %}
+          <div class="eg-kv-list">
+            {% for note in inv.notes %}
+              <div class="eg-callout eg-callout--info" style="flex-direction:column; align-items:flex-start;">
+                <div style="font-size:0.73rem; color:#93c5fd;"><strong>{{ note.author }}</strong> · {{ note.created_at|format_dt }}</div>
+                <div style="color:#e2e8f0;">{{ note.content }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="eg-kv-key">No analyst notes logged for this case yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Header / Technical Details -->
+  <div class="eg-tab-pane" data-tab-pane="headers">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h3 class="eg-card-title">{{ icon('envelope', 'eg-svg-18') }} Detailed Header, Routing &amp; Infrastructure Inspection</h3>
+      </div>
+      {% if headers_info %}
+        <div class="eg-kv-list">
+          {% for k, v in headers_info.items() if k != 'routing_hops' %}
+            <div class="eg-kv-row">
+              <span class="eg-kv-key">{{ k|replace('_', ' ')|title }}:</span>
+              <span class="eg-kv-val eg-mono">{{ v }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        {% set hops = headers_info.get('routing_hops', []) %}
+        {% if hops %}
+          <div class="eg-divider"></div>
+          <h4 style="margin:0 0 10px; font-size:0.9rem;">SMTP Received Routing Chain ({{ hops|length }} hop{{ 's' if hops|length != 1 else '' }})</h4>
+          <div class="eg-table-wrap">
+            <table class="eg-table">
+              <thead><tr><th>Hop</th><th>From Host</th><th>By Host</th><th>IP</th><th>Raw Header</th></tr></thead>
+              <tbody>
+                {% for h in hops %}
+                  <tr>
+                    <td>#{{ h.hop }}</td>
+                    <td class="eg-mono">{{ h.from_host }}</td>
+                    <td class="eg-mono">{{ h.by_host }}</td>
+                    <td class="eg-mono">{{ h.ip }}</td>
+                    <td class="eg-mono" style="font-size:0.72rem;">{{ h.raw }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="eg-kv-key">No header metadata recorded for this investigation type.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tab 3: URL Analysis -->
+  <div class="eg-tab-pane" data-tab-pane="urls">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h3 class="eg-card-title">{{ icon('url', 'eg-svg-18') }} Extracted &amp; Analyzed URLs</h3>
+      </div>
+      {% set urls_list = url_info.get('items', []) %}
+      {% if urls_list %}
+        <div class="eg-table-wrap">
+          <table class="eg-table">
+            <thead><tr><th>URL (Defanged)</th><th>Domain</th><th>Risk Flags</th><th>Reputation</th></tr></thead>
+            <tbody>
+              {% for u in urls_list %}
+                <tr>
+                  <td class="eg-mono">{{ u.get('url', '')|defang if defang_display else u.get('url', '') }}</td>
+                  <td class="eg-mono">{{ u.get('domain', '') }}</td>
+                  <td>{{ u.get('flags', [])|join(', ') or 'None' }}</td>
+                  <td><span class="eg-badge eg-badge--{{ u.get('reputation', 'unknown')|lower }}">{{ u.get('reputation', 'Unknown') }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="eg-kv-key">No URLs extracted in this investigation.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tab 4: Attachment Analysis -->
+  <div class="eg-tab-pane" data-tab-pane="attachments">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h3 class="eg-card-title">{{ icon('paperclip', 'eg-svg-18') }} Quarantined Attachment Inventory</h3>
+      </div>
+      {% if inv.attachments %}
+        <div class="eg-table-wrap">
+          <table class="eg-table">
+            <thead><tr><th>Filename</th><th>Ext</th><th>MIME Type</th><th>Size</th><th>SHA256</th><th>Flags</th></tr></thead>
+            <tbody>
+              {% for a in inv.attachments %}
+                <tr>
+                  <td><strong>{{ a.filename }}</strong></td>
+                  <td class="eg-mono">{{ a.extension or '—' }}</td>
+                  <td class="eg-mono">{{ a.mime_type }}</td>
+                  <td>{{ a.size_bytes|format_bytes }}</td>
+                  <td class="eg-mono">{{ a.sha256[:24] }}…</td>
+                  <td>
+                    {% if a.is_suspicious %}
+                      <span class="eg-badge eg-badge--high">Suspicious</span>
+                    {% elif a.is_archive %}
+                      <span class="eg-badge eg-badge--warning">Archive</span>
+                    {% else %}
+                      <span class="eg-badge eg-badge--clean">Normal</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="eg-kv-key">No attachments associated with this investigation.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tab 5: IOC Extraction -->
+  <div class="eg-tab-pane" data-tab-pane="iocs">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h3 class="eg-card-title">{{ icon('layers', 'eg-svg-18') }} Correlated Indicators of Compromise ({{ inv.ioc_links|length }})</h3>
+        <a href="{{ url_for('ioc.explorer') }}" class="eg-btn eg-btn--secondary eg-btn--sm">Open IOC Explorer</a>
+      </div>
+      {% if inv.ioc_links %}
+        <div class="eg-table-wrap">
+          <table class="eg-table">
+            <thead><tr><th>Type</th><th>Value</th><th>Context</th><th>Reputation</th><th>Detections</th></tr></thead>
+            <tbody>
+              {% for link in inv.ioc_links %}
+                <tr>
+                  <td><span class="eg-badge eg-badge--info">{{ link.ioc.ioc_type|upper }}</span></td>
+                  <td class="eg-mono">{{ link.ioc.value|defang if defang_display else link.ioc.value }}</td>
+                  <td>{{ link.context }}</td>
+                  <td><span class="eg-badge eg-badge--{{ link.ioc.reputation|lower }}">{{ link.ioc.reputation }}</span></td>
+                  <td class="eg-mono">{{ link.ioc.detection_count }}/{{ link.ioc.total_engines }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="eg-kv-key">No IOCs correlated yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tab 6: Threat Intelligence -->
+  <div class="eg-tab-pane" data-tab-pane="intel">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h3 class="eg-card-title">{{ icon('intel', 'eg-svg-18') }} Verified Threat Intelligence Results</h3>
+        <a href="{{ url_for('intelligence.api_config') }}" class="eg-btn eg-btn--secondary eg-btn--sm">Configure APIs</a>
+      </div>
+      {% set provider_results = res.get('threat_intel_providers', []) %}
+      {% if provider_results %}
+        <div class="eg-table-wrap">
+          <table class="eg-table">
+            <thead><tr><th>Provider</th><th>Status</th><th>Summary</th><th>Timestamp</th></tr></thead>
+            <tbody>
+              {% for pr in provider_results %}
+                <tr>
+                  <td><strong>{{ pr.get('provider') }}</strong></td>
+                  <td><span class="eg-badge eg-badge--{{ 'clean' if pr.get('status') == 'ok' else 'muted' }}">{{ pr.get('status') }}</span></td>
+                  <td>{{ pr.get('summary') }}</td>
+                  <td class="eg-mono">{{ pr.get('timestamp', '—') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="eg-callout eg-callout--info">
+          Threat intelligence enrichment distinguishes configured provider findings from unavailable/unconfigured providers. Add keys in API Configuration to query VirusTotal, AbuseIPDB, URLScan, OTX, GreyNoise, and Shodan.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tab 7: AI Insights -->
+  <div class="eg-tab-pane" data-tab-pane="ai">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h3 class="eg-card-title">{{ icon('sparkles', 'eg-svg-18') }} AI-Generated SOC Insights (Evidence-Grounded)</h3>
+        <span class="eg-badge eg-badge--info">Separated from Verified Threat Intel</span>
+      </div>
+      <p style="color:#e2e8f0; margin-top:0;">{{ ai_data.get('summary', 'AI explanation will appear once analysis is run.') }}</p>
+      {% if ai_data.get('sections') %}
+        <div class="eg-kv-list" style="margin-top:14px;">
+          {% for sec in ai_data.get('sections', []) %}
+            <div class="eg-callout eg-callout--info" style="flex-direction:column; align-items:flex-start;">
+              <strong>{{ sec.get('title') }}</strong>
+              <span>{{ sec.get('body') }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if ai_data.get('recommended_steps') %}
+        <div class="eg-divider"></div>
+        <h4 style="margin:0 0 10px; font-size:0.9rem;">Recommended SOC Analyst Next Steps</h4>
+        <ul style="margin:0; padding-left:18px; color:#cbd5e1;">
+          {% for step in ai_data.get('recommended_steps', []) %}
+            <li style="margin-bottom:6px;">{{ step }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Raw Evidence Modal -->
+  <div class="eg-modal-backdrop" id="egRawModal" role="dialog" aria-modal="true" aria-labelledby="egRawTitle">
+    <div class="eg-modal">
+      <div class="eg-modal-head">
+        <h3 id="egRawTitle" style="margin:0; font-size:0.98rem;">Sanitized Raw Evidence — {{ inv.uid }}</h3>
+        <button type="button" class="eg-btn eg-btn--secondary eg-btn--sm" data-close-modal>Close</button>
+      </div>
+      <div class="eg-modal-body">
+        <pre class="eg-code-pre">{{ inv.raw_content_preview or 'No raw preview stored for this investigation.' }}</pre>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/investigation.js') }}"></script>
+{% endblock %}

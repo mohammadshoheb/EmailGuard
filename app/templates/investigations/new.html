@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}New Investigation — {{ app_name }}{% endblock %}
+
+{% block content %}
+  {% include 'partials/kpi_strip.html' %}
+
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">New Investigation</span>
+    </div>
+  </div>
+
+  <div class="eg-dash-grid-2">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h2 class="eg-card-title">{{ icon('new_investigation', 'eg-svg-18') }} Email Analysis Ingestion</h2>
+        <span class="eg-badge eg-badge--info">Static & Safe Quarantine</span>
+      </div>
+
+      <form action="{{ url_for('investigations.new_investigation') }}" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="eg-dropzone" id="egDropzone">
+          <div class="eg-dropzone-icon">{{ icon('envelope', 'eg-svg-22') }}</div>
+          <h3 style="margin: 0 0 6px; font-size: 1rem;">Drop suspicious email file here or click to browse</h3>
+          <p style="margin: 0 0 10px; color: #7e94ba; font-size: 0.82rem;">
+            Supported formats: <strong>.eml</strong> (RFC 5322) and <strong>.msg</strong> (Outlook) · Max {{ config.MAX_UPLOAD_MB }} MB
+          </p>
+          <p id="egSelectedFile" class="eg-mono" style="margin: 0; color: #60a5fa;"></p>
+          <input type="file" id="egFileInput" name="email_file" accept=".eml,.msg" hidden>
+        </div>
+
+        <div class="eg-btn-row" style="margin-top: 16px; justify-content: space-between; align-items: center;">
+          <div style="font-size: 0.78rem; color: #7e94ba;">
+            Attachments are hashed &amp; inspected statically; never executed.
+          </div>
+          <button type="submit" class="eg-btn eg-btn--primary">
+            {{ icon('shield_check', 'eg-svg-16') }}
+            <span>Analyze Email</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="eg-divider"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <span style="font-size:0.78rem; color:#8ea3c7;">Run real engine verification on included sample .eml fixtures:</span>
+        <div class="eg-btn-row">
+          <form action="{{ url_for('investigations.new_investigation') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="sample_name" value="phishing_sample.eml">
+            <button type="submit" class="eg-btn eg-btn--danger eg-btn--sm">Analyze Phishing Sample .eml</button>
+          </form>
+          <form action="{{ url_for('investigations.new_investigation') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="sample_name" value="benign_sample.eml">
+            <button type="submit" class="eg-btn eg-btn--secondary eg-btn--sm">Analyze Benign Sample .eml</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h2 class="eg-card-title">{{ icon('layers', 'eg-svg-18') }} Analysis Pipeline</h2>
+      </div>
+      <div class="eg-kv-list">
+        <div class="eg-callout eg-callout--info">1. Header Forensics: From, Reply-To, Return-Path, Received hops, Originating IP, SPF/DKIM/DMARC.</div>
+        <div class="eg-callout eg-callout--info">2. URL &amp; Domain Inspection: Body/HTML extraction, homoglyph/phishing checks, VirusTotal &amp; URLScan.</div>
+        <div class="eg-callout eg-callout--warning">3. Safe Attachment Triage: Extension, MIME type, archive flags, SHA256/MD5/SHA1 hashing.</div>
+        <div class="eg-callout eg-callout--success">4. Explainable Scoring &amp; AI Insights: Transparent 0–100 risk rules and SOC action checklist.</div>
+      </div>
+
+      {% if recent_emails %}
+        <div class="eg-divider"></div>
+        <div style="font-size: 0.78rem; color: #7e94ba; margin-bottom: 8px;">Recent Email Cases</div>
+        <div class="eg-kv-list">
+          {% for item in recent_emails %}
+            <a href="{{ url_for('investigations.detail', uid=item.uid) }}" class="eg-kv-row" style="color: inherit;">
+              <span class="eg-mono" style="color: #60a5fa;">{{ item.uid }}</span>
+              <span>{{ item.target[:44] }} · <strong>{{ item.risk_score }}/100</strong></span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/investigation.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% macro recent_table(items, title) %}
+<div class="eg-card" style="margin-top: 16px;">
+  <div class="eg-card-head">
+    <h2 class="eg-card-title">{{ title }}</h2>
+  </div>
+  {% if items %}
+    <div class="eg-table-wrap">
+      <table class="eg-table">
+        <thead>
+          <tr><th>Investigation ID</th><th>Target</th><th>Risk</th><th>Status</th><th>Date</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for inv in items %}
+            <tr>
+              <td class="eg-mono"><a href="{{ url_for('investigations.detail', uid=inv.uid) }}">{{ inv.uid }}</a></td>
+              <td class="eg-mono">{{ inv.target|defang if (defang_display and inv.investigation_type in ['domain', 'url']) else inv.target }}</td>
+              <td><span class="eg-badge eg-badge--{{ inv.risk_level|risk_theme }}">{{ inv.risk_score }}/100 · {{ inv.risk_level }}</span></td>
+              <td><span class="eg-badge eg-badge--{{ inv.status|lower|replace(' ', '-') }}">{{ inv.status }}</span></td>
+              <td class="eg-mono">{{ inv.created_at|format_dt }}</td>
+              <td><a href="{{ url_for('investigations.detail', uid=inv.uid) }}" class="eg-btn eg-btn--secondary eg-btn--sm">Inspect</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="eg-kv-key">No investigations recorded in this module yet.</p>
+  {% endif %}
+</div>
+{% endmacro %}

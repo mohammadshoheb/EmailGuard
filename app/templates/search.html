@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Global Search — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">Global Search{% if query %}: "{{ query }}"{% endif %}</span>
+    </div>
+  </div>
+
+  <div class="eg-dash-grid-equal">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h2 class="eg-card-title">{{ icon('history', 'eg-svg-18') }} Matching Investigations ({{ investigations|length }})</h2>
+      </div>
+      {% if investigations %}
+        <div class="eg-table-wrap">
+          <table class="eg-table">
+            <thead><tr><th>UID</th><th>Type</th><th>Target</th><th>Risk</th></tr></thead>
+            <tbody>
+              {% for inv in investigations %}
+                <tr>
+                  <td class="eg-mono"><a href="{{ url_for('investigations.detail', uid=inv.uid) }}">{{ inv.uid }}</a></td>
+                  <td><span class="eg-badge eg-badge--info">{{ inv.investigation_type|upper }}</span></td>
+                  <td><a href="{{ url_for('investigations.detail', uid=inv.uid) }}">{{ inv.target }}</a></td>
+                  <td><span class="eg-badge eg-badge--{{ inv.risk_level|risk_theme }}">{{ inv.risk_score }}/100</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="eg-kv-key">No investigations matched your query.</p>
+      {% endif %}
+    </div>
+
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h2 class="eg-card-title">{{ icon('search', 'eg-svg-18') }} Matching IOCs ({{ iocs|length }})</h2>
+      </div>
+      {% if iocs %}
+        <div class="eg-table-wrap">
+          <table class="eg-table">
+            <thead><tr><th>Type</th><th>Value</th><th>Reputation</th></tr></thead>
+            <tbody>
+              {% for ioc in iocs %}
+                <tr>
+                  <td><span class="eg-badge eg-badge--muted">{{ ioc.ioc_type|upper }}</span></td>
+                  <td class="eg-mono">{{ ioc.value|defang if defang_display else ioc.value }}</td>
+                  <td><span class="eg-badge eg-badge--{{ ioc.reputation|lower }}">{{ ioc.reputation }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="eg-kv-key">No IOCs matched your query.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

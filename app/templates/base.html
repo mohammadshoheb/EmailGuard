@@ -1,0 +1,223 @@
+{% from 'partials/icons.html' import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ app_name }} — SOC Email Analysis & Threat Intelligence{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/emailguard.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="eg-body">
+  <div class="eg-shell">
+    <!-- Left Sidebar -->
+    <aside class="eg-sidebar" id="egSidebar" aria-label="Primary SOC Navigation">
+      <div class="eg-brand">
+        <a href="{{ url_for('main.dashboard') }}" class="eg-brand-link">
+          <div class="eg-brand-logo">{{ icon('logo', 'eg-brand-svg') }}</div>
+          <div class="eg-brand-text">
+            <span class="eg-brand-name">{{ app_name }}</span>
+            <span class="eg-brand-sub">{{ app_subtitle }}</span>
+          </div>
+        </a>
+      </div>
+
+      <nav class="eg-nav">
+        <a href="{{ url_for('main.dashboard') }}" class="eg-nav-item {% if active_page == 'dashboard' %}is-active{% endif %}">
+          {{ icon('home', 'eg-nav-icon') }}
+          <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('investigations.new_investigation') }}" class="eg-nav-item {% if active_page == 'new_investigation' %}is-active{% endif %}">
+          {{ icon('new_investigation', 'eg-nav-icon') }}
+          <span>New Investigation</span>
+        </a>
+
+        <div class="eg-nav-divider"><span>Analyzers</span></div>
+
+        <a href="{{ url_for('analyzers.domain_investigation') }}" class="eg-nav-item {% if active_page == 'domain' %}is-active{% endif %}">
+          {{ icon('domain', 'eg-nav-icon') }}
+          <span>Domain Investigation</span>
+        </a>
+        <a href="{{ url_for('analyzers.ip_investigation') }}" class="eg-nav-item {% if active_page == 'ip' %}is-active{% endif %}">
+          {{ icon('ip', 'eg-nav-icon') }}
+          <span>IP Investigation</span>
+        </a>
+        <a href="{{ url_for('analyzers.url_investigation') }}" class="eg-nav-item {% if active_page == 'url' %}is-active{% endif %}">
+          {{ icon('url', 'eg-nav-icon') }}
+          <span>URL Investigation</span>
+        </a>
+        <a href="{{ url_for('analyzers.hash_investigation') }}" class="eg-nav-item {% if active_page == 'hash' %}is-active{% endif %}">
+          {{ icon('hash', 'eg-nav-icon') }}
+          <span>Hash Investigation</span>
+        </a>
+        <a href="{{ url_for('analyzers.file_investigation') }}" class="eg-nav-item {% if active_page == 'file' %}is-active{% endif %}">
+          {{ icon('file', 'eg-nav-icon') }}
+          <span>File Investigation</span>
+        </a>
+
+        <div class="eg-nav-divider"><span>Operations</span></div>
+
+        <a href="{{ url_for('ioc.explorer') }}" class="eg-nav-item {% if active_page == 'ioc_explorer' %}is-active{% endif %}">
+          {{ icon('search', 'eg-nav-icon') }}
+          <span>IOC Explorer</span>
+        </a>
+        <a href="{{ url_for('intelligence.center') }}" class="eg-nav-item {% if active_page == 'threat_intel' %}is-active{% endif %}">
+          {{ icon('intel', 'eg-nav-icon') }}
+          <span>Threat Intelligence</span>
+        </a>
+        <a href="{{ url_for('investigations.history') }}" class="eg-nav-item {% if active_page == 'history' %}is-active{% endif %}">
+          {{ icon('history', 'eg-nav-icon') }}
+          <span>Investigation History</span>
+        </a>
+        <a href="{{ url_for('reports.index') }}" class="eg-nav-item {% if active_page == 'reports' %}is-active{% endif %}">
+          {{ icon('reports', 'eg-nav-icon') }}
+          <span>Reports</span>
+        </a>
+        <a href="{{ url_for('intelligence.api_config') }}" class="eg-nav-item {% if active_page == 'api_config' %}is-active{% endif %}">
+          {{ icon('api_config', 'eg-nav-icon') }}
+          <span>API Configuration</span>
+        </a>
+        <a href="{{ url_for('settings.index') }}" class="eg-nav-item {% if active_page == 'settings' %}is-active{% endif %}">
+          {{ icon('settings', 'eg-nav-icon') }}
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="eg-sidebar-footer">
+        <div class="eg-soc-status-card">
+          <div class="eg-soc-status-row">
+            <span class="eg-status-dot"></span>
+            <span class="eg-status-title">SOC Online</span>
+          </div>
+          <div class="eg-status-meta">
+            <span>Last Updated:</span>
+            <strong>{{ global_kpis.last_updated }}</strong>
+          </div>
+        </div>
+
+        <div class="eg-sidebar-art">
+          <img src="{{ url_for('static', filename='images/soc_analyst_sidebar.png') }}" alt="SOC Analyst Monitor" onerror="this.style.display='none'">
+          <div class="eg-sidebar-art-overlay"></div>
+        </div>
+
+        <div class="eg-sidebar-version">
+          <div class="eg-ver-title">{{ app_name }} {{ app_version }}</div>
+          <div class="eg-ver-sub">{{ app_tagline }}</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="eg-sidebar-backdrop" id="egSidebarBackdrop"></div>
+
+    <!-- Main Content Shell -->
+    <div class="eg-main-wrap">
+      <!-- Top Header Bar -->
+      <header class="eg-topbar">
+        <div class="eg-topbar-left">
+          <button type="button" class="eg-mobile-toggle" id="egMobileMenuBtn" aria-label="Toggle Sidebar">
+            {{ icon('menu', 'eg-svg-20') }}
+          </button>
+          <form class="eg-search-form" action="{{ url_for('main.global_search') }}" method="get" role="search">
+            <span class="eg-search-icon">{{ icon('search', 'eg-svg-16') }}</span>
+            <input
+              type="search"
+              name="q"
+              value="{{ request.args.get('q', '') }}"
+              class="eg-search-input"
+              placeholder="Search by email ID, domain or hash..."
+              aria-label="Global SOC Search"
+            >
+          </form>
+        </div>
+
+        <div class="eg-topbar-right">
+          <!-- Notifications Popover -->
+          <div class="eg-dropdown-wrap" id="egNotifWrap">
+            <button type="button" class="eg-icon-btn" id="egNotifBtn" aria-label="SOC Alerts" aria-expanded="false">
+              {{ icon('bell', 'eg-svg-18') }}
+              {% if unread_alert_count > 0 %}
+                <span class="eg-notif-badge">{{ unread_alert_count }}</span>
+              {% endif %}
+            </button>
+            <div class="eg-dropdown-panel eg-notif-panel" id="egNotifPanel">
+              <div class="eg-dropdown-head">
+                <span>SOC Alerts ({{ unread_alert_count }} unread)</span>
+                {% if unread_alert_count > 0 %}
+                  <form action="{{ url_for('main.mark_all_alerts_read') }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="eg-link-btn">Mark all read</button>
+                  </form>
+                {% endif %}
+              </div>
+              <div class="eg-notif-list">
+                {% if unread_alerts %}
+                  {% for alert in unread_alerts %}
+                    <div class="eg-notif-item">
+                      <span class="eg-severity-dot eg-sev--{{ alert.severity|lower }}"></span>
+                      <div class="eg-notif-copy">
+                        <div class="eg-notif-title">{{ alert.title }}</div>
+                        <div class="eg-notif-msg">{{ alert.message }}</div>
+                        <div class="eg-notif-time">{{ alert.created_at|format_dt }}</div>
+                      </div>
+                      <form action="{{ url_for('main.mark_alert_read', alert_id=alert.id) }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="eg-btn-xs" title="Dismiss">✓</button>
+                      </form>
+                    </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="eg-notif-empty">No unread SOC alerts.</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Analyst Profile Dropdown -->
+          <div class="eg-dropdown-wrap" id="egProfileWrap">
+            <button type="button" class="eg-profile-btn" id="egProfileBtn" aria-expanded="false">
+              <span class="eg-avatar">{{ (analyst_name[:1] or 'S')|upper }}</span>
+              <span class="eg-profile-name">{{ analyst_name }}</span>
+              <svg class="eg-chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+            </button>
+            <div class="eg-dropdown-panel eg-profile-panel" id="egProfilePanel">
+              <div class="eg-profile-meta">
+                <strong>{{ analyst_name }}</strong>
+                <span>{{ soc_environment }}</span>
+              </div>
+              <a href="{{ url_for('investigations.new_investigation') }}" class="eg-dropdown-link">New Investigation</a>
+              <a href="{{ url_for('intelligence.api_config') }}" class="eg-dropdown-link">API Configuration</a>
+              <a href="{{ url_for('settings.index') }}" class="eg-dropdown-link">SOC Settings</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="eg-flash-stack">
+            {% for category, message in messages %}
+              <div class="eg-flash eg-flash--{{ category }}" role="alert">
+                <span>{{ message }}</span>
+                <button type="button" class="eg-flash-close" onclick="this.parentElement.remove()">×</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Main Workspace -->
+      <main class="eg-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

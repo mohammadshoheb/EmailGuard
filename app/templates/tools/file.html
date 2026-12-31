@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/recent_tool_history.html' import recent_table %}
+
+{% block title %}File Investigation — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">Safe File Inspection</span>
+    </div>
+  </div>
+
+  <div class="eg-card">
+    <div class="eg-card-head">
+      <h2 class="eg-card-title">{{ icon('file', 'eg-svg-18') }} Quarantined Static File Analysis</h2>
+      <span class="eg-badge eg-badge--warning">Never Executes Uploaded Artifacts</span>
+    </div>
+    <form method="post" action="{{ url_for('analyzers.file_investigation') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="eg-dropzone" id="egDropzone">
+        <div class="eg-dropzone-icon">{{ icon('file', 'eg-svg-22') }}</div>
+        <h3 style="margin:0 0 6px; font-size:0.98rem;">Drop artifact here or click to select</h3>
+        <p style="margin:0 0 8px; color:#7e94ba; font-size:0.82rem;">Computes MD5/SHA1/SHA256, MIME magic signature, archive structure, and VirusTotal reputation. Max {{ config.MAX_UPLOAD_MB }} MB.</p>
+        <p id="egSelectedFile" class="eg-mono" style="margin:0; color:#60a5fa;"></p>
+        <input type="file" id="egFileInput" name="sample_file" hidden>
+      </div>
+      <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+        <button type="submit" class="eg-btn eg-btn--primary">Inspect File Safely</button>
+      </div>
+    </form>
+  </div>
+
+  {{ recent_table(recent, 'Recent File Investigations') }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/investigation.js') }}"></script>
+{% endblock %}

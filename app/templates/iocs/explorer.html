@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}IOC Explorer — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">Centralized IOC Explorer</span>
+    </div>
+    <div class="eg-btn-row">
+      <a href="{{ url_for('ioc.export_iocs', format='csv', q=filters.q, type=filters.type, reputation=filters.reputation) }}" class="eg-btn eg-btn--secondary eg-btn--sm">Export CSV</a>
+      <a href="{{ url_for('ioc.export_iocs', format='json', q=filters.q, type=filters.type, reputation=filters.reputation) }}" class="eg-btn eg-btn--secondary eg-btn--sm">Export JSON</a>
+    </div>
+  </div>
+
+  <div class="eg-card" style="margin-bottom:16px;">
+    <form method="get" action="{{ url_for('ioc.explorer') }}" class="eg-form-grid">
+      <div class="eg-field">
+        <label class="eg-label">Search IOC</label>
+        <input type="text" name="q" value="{{ filters.q }}" class="eg-input" placeholder="IP, domain, URL, hash, email...">
+      </div>
+      <div class="eg-field">
+        <label class="eg-label">Category</label>
+        <select name="type" class="eg-select">
+          <option value="">All Categories</option>
+          {% for t in ['ip', 'domain', 'url', 'hash', 'email'] %}
+            <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t|upper }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="eg-field">
+        <label class="eg-label">Reputation</label>
+        <select name="reputation" class="eg-select">
+          <option value="">All Reputations</option>
+          {% for r in ['Malicious', 'Suspicious', 'Clean', 'Unknown'] %}
+            <option value="{{ r }}" {% if filters.reputation == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="eg-field" style="justify-content:flex-end;">
+        <button type="submit" class="eg-btn eg-btn--primary">Filter IOCs</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="eg-card">
+    {% if iocs %}
+      <div class="eg-table-wrap">
+        <table class="eg-table">
+          <thead>
+            <tr><th>Type</th><th>Indicator Value</th><th>Reputation</th><th>Detections</th><th>Sources</th><th>Last Seen</th><th>Details</th></tr>
+          </thead>
+          <tbody>
+            {% for i in iocs %}
+              <tr>
+                <td class="eg-nowrap"><span class="eg-badge eg-badge--info">{{ i.ioc_type|upper }}</span></td>
+                <td class="eg-mono"><span class="eg-ellipsis" title="{{ i.value }}">{{ i.value|defang if defang_display else i.value }}</span></td>
+                <td class="eg-nowrap"><span class="eg-badge eg-badge--{{ i.reputation|lower }}">{{ i.reputation }}</span></td>
+                <td class="eg-mono eg-nowrap">{{ i.detection_count }}/{{ i.total_engines }}</td>
+                <td><span class="eg-ellipsis" style="max-width:170px;" title="{{ i.source_summary }}">{{ i.source_summary }}</span></td>
+                <td class="eg-mono eg-nowrap">{{ i.last_seen|format_dt }}</td>
+                <td class="eg-nowrap"><button type="button" class="eg-btn eg-btn--secondary eg-btn--sm" data-ioc-id="{{ i.id }}">View</button></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="eg-empty-hero">
+        <p class="eg-kv-key">No Indicators of Compromise stored in the database yet.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- IOC Detail Modal -->
+  <div class="eg-modal-backdrop" id="egIocModal" role="dialog" aria-modal="true">
+    <div class="eg-modal">
+      <div class="eg-modal-head">
+        <h3 id="egIocModalTitle" style="margin:0; font-size:0.98rem;">IOC Intelligence Detail</h3>
+        <button type="button" class="eg-btn eg-btn--secondary eg-btn--sm" id="egIocCloseBtn">Close</button>
+      </div>
+      <div class="eg-modal-body" id="egIocModalBody"></div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const modal = document.getElementById("egIocModal");
+  const body = document.getElementById("egIocModalBody");
+  const title = document.getElementById("egIocModalTitle");
+  const closeBtn = document.getElementById("egIocCloseBtn");
+  if (!modal) return;
+
+  closeBtn.addEventListener("click", () => modal.classList.remove("is-open"));
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("is-open"); });
+
+  document.querySelectorAll("[data-ioc-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.iocId;
+      const res = await fetch(`/iocs/${id}`);
+      if (!res.ok) return;
+      const d = await res.json();
+      title.textContent = `${d.ioc_type.toUpperCase()} — ${d.value}`;
+      body.textContent = "";
+
+      const summary = document.createElement("pre");
+      summary.className = "eg-code-pre";
+      summary.textContent = JSON.stringify({
+        reputation: d.reputation,
+        detections: `${d.detection_count}/${d.total_engines}`,
+        sources: d.source_summary,
+        first_seen: d.first_seen,
+        last_seen: d.last_seen,
+        related_investigations: d.related_investigations,
+        intel_data: d.intel_data
+      }, null, 2);
+      body.appendChild(summary);
+      modal.classList.add("is-open");
+    });
+  });
+});
+</script>
+{% endblock %}

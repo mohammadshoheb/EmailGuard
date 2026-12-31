@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}404 Not Found — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="eg-card eg-empty-hero">
+  <div class="eg-badge eg-badge--critical">404</div>
+  <h2>Investigation or Resource Not Found</h2>
+  <p>The requested SOC record or endpoint could not be located.</p>
+  <a href="{{ url_for('main.dashboard') }}" class="eg-btn eg-btn--primary">Return to Dashboard</a>
+</div>
+{% endblock %}

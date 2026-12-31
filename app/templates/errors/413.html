@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}File Too Large — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="eg-card eg-empty-hero">
+  <div class="eg-badge eg-badge--warning">413</div>
+  <h2>Upload Size Limit Exceeded</h2>
+  <p>Maximum allowed quarantine artifact size is {{ max_mb }} MB.</p>
+  <a href="{{ url_for('investigations.new_investigation') }}" class="eg-btn eg-btn--primary">Back to Upload</a>
+</div>
+{% endblock %}

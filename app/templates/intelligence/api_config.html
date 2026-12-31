@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}API Configuration — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">API Configuration (Encrypted Server-Side Vault)</span>
+    </div>
+  </div>
+
+  <div class="eg-callout eg-callout--info" style="margin-bottom:16px;">
+    API keys are encrypted at rest with Fernet and never exposed in browser JavaScript. Missing keys report explicit "Not Configured" status rather than fake detections.
+  </div>
+
+  <div class="eg-dash-grid-equal">
+    {% for p in providers %}
+      <div class="eg-card">
+        <div class="eg-card-head">
+          <h3 class="eg-card-title">{{ icon('api_config', 'eg-svg-18') }} {{ p.display_name }}</h3>
+          <span class="eg-badge eg-badge--{{ 'clean' if p.configured else 'muted' }}">
+            {{ 'Key Saved (' ~ p.masked_key ~ ')' if p.configured else 'Not Configured' }}
+          </span>
+        </div>
+        <p style="font-size:0.8rem; color:#8ea3c7; margin:0 0 12px;">{{ p.description }}</p>
+
+        <form method="post" action="{{ url_for('intelligence.api_config') }}" class="eg-kv-list">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="provider" value="{{ p.provider }}">
+
+          <div class="eg-field">
+            <label class="eg-label">API Key (leave blank to keep existing)</label>
+            <input type="password" name="api_key" class="eg-input" placeholder="{{ '••••••••••••' if p.configured else 'Paste API key...' }}" autocomplete="off">
+          </div>
+
+          {% if p.provider == 'ai_provider' %}
+            <div class="eg-form-grid">
+              <div class="eg-field">
+                <label class="eg-label">Base URL (optional)</label>
+                <input type="text" name="base_url" class="eg-input" value="{{ p.extra_config.get('base_url', '') }}" placeholder="https://api.openai.com/v1">
+              </div>
+              <div class="eg-field">
+                <label class="eg-label">Model (optional)</label>
+                <input type="text" name="model" class="eg-input" value="{{ p.extra_config.get('model', '') }}" placeholder="gpt-4o-mini">
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="eg-form-grid" style="align-items:center;">
+            <div class="eg-field">
+              <label class="eg-label">Rate Limit (req/min)</label>
+              <input type="number" name="rate_limit_rpm" min="1" max="1000" value="{{ p.rate_limit_rpm }}" class="eg-input">
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; margin-top:20px; font-size:0.82rem;">
+              <input type="checkbox" name="is_enabled" {% if p.is_enabled %}checked{% endif %}>
+              <span>Provider Enabled</span>
+            </label>
+          </div>
+
+          <div class="eg-btn-row" style="margin-top:6px;">
+            <button type="submit" name="action" value="save" class="eg-btn eg-btn--primary eg-btn--sm">Save Configuration</button>
+            {% if p.configured %}
+              <button type="submit" name="action" value="clear" class="eg-btn eg-btn--danger eg-btn--sm">Clear Key</button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    {% endfor %}
+
+    <!-- Built-in Local Resolvers Card to balance 2-column grid & surface WHOIS/DNS/TLS status -->
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h3 class="eg-card-title">{{ icon('domain', 'eg-svg-18') }} WHOIS / DNS / TLS Resolvers</h3>
+        <span class="eg-badge eg-badge--clean">Built-in Active</span>
+      </div>
+      <p style="font-size:0.8rem; color:#8ea3c7; margin:0 0 12px;">
+        Direct DNS (A, AAAA, MX, TXT, NS, CNAME, SPF, DMARC), WHOIS registration metadata, and X.509 SSL/TLS certificate inspection run natively with no external API key required.
+      </p>
+      <div class="eg-kv-list">
+        <div class="eg-kv-row"><span class="eg-kv-key">DNS Engine:</span><span class="eg-kv-val eg-inline-status--pass">dnspython Ready</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">WHOIS Parser:</span><span class="eg-kv-val eg-inline-status--pass">python-whois Ready</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">TLS Inspector:</span><span class="eg-kv-val eg-inline-status--pass">Socket SSL/X.509 Ready</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">URL Fetching:</span><span class="eg-kv-val eg-inline-status--pass">Disabled (Safe Static + Sandbox Only)</span></div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

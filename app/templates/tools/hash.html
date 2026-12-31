@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+{% from 'partials/recent_tool_history.html' import recent_table %}
+
+{% block title %}Hash Investigation — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">File Hash Investigation</span>
+    </div>
+  </div>
+
+  <div class="eg-card">
+    <div class="eg-card-head">
+      <h2 class="eg-card-title">{{ icon('hash', 'eg-svg-18') }} MD5 / SHA1 / SHA256 Malware Reputation Lookup</h2>
+      <span class="eg-badge eg-badge--info">VirusTotal · AlienVault OTX</span>
+    </div>
+    <form method="post" action="{{ url_for('analyzers.hash_investigation') }}" style="display:flex; gap:12px; flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="text" name="file_hash" class="eg-input eg-mono" style="flex:1; min-width:260px;" placeholder="Enter MD5, SHA1, or SHA256 hex digest..." required>
+      <button type="submit" class="eg-btn eg-btn--primary">Lookup Hash</button>
+    </form>
+  </div>
+
+  {{ recent_table(recent, 'Recent Hash Investigations') }}
+{% endblock %}

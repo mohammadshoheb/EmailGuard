@@ -1,0 +1,18 @@
+Return-Path: <notifications@company-billing.example.com>
+Received: from mail.company-billing.example.com (93.184.216.34) by mx.company.com with ESMTPS; Wed, 30 Dec 2026 11:15:02 +0000
+Authentication-Results: mx.company.com; spf=pass smtp.mailfrom=notifications@company-billing.example.com; dkim=pass header.d=company-billing.example.com; dmarc=pass
+From: Billing Team <notifications@company-billing.example.com>
+To: finance@company.com
+Subject: Monthly Cloud Infrastructure Summary - December
+Date: Wed, 30 Dec 2026 11:15:02 +0000
+Message-ID: <20261230111502.100@company-billing.example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hello Finance Team,
+
+Your December monthly statement summary is ready in the internal billing portal:
+https://company-billing.example.com/statements/december
+
+Best regards,
+Billing Operations

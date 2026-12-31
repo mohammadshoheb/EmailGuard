@@ -1,0 +1,66 @@
+{% from 'partials/icons.html' import icon %}
+<section class="eg-kpi-grid" aria-label="SOC Key Metrics">
+  <div class="eg-kpi-card">
+    <div class="eg-kpi-icon eg-kpi-icon--blue">
+      {{ icon('envelope', 'eg-svg-22') }}
+    </div>
+    <div class="eg-kpi-body">
+      <div class="eg-kpi-value">{{ global_kpis.total_analyses }}</div>
+      <div class="eg-kpi-bottom">
+        <span class="eg-kpi-label">Total Analyses</span>
+        <span class="eg-kpi-delta eg-delta--{{ global_kpis.total_dir }}">
+          {% if global_kpis.total_dir == 'up' %}↑{% elif global_kpis.total_dir == 'down' %}↓{% else %}•{% endif %}
+          {{ global_kpis.total_delta }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="eg-kpi-card">
+    <div class="eg-kpi-icon eg-kpi-icon--green">
+      {{ icon('shield_check', 'eg-svg-22') }}
+    </div>
+    <div class="eg-kpi-body">
+      <div class="eg-kpi-value">{{ global_kpis.malicious_detected }}</div>
+      <div class="eg-kpi-bottom">
+        <span class="eg-kpi-label">Malicious Detected</span>
+        <span class="eg-kpi-delta eg-delta--{{ 'danger' if global_kpis.mal_dir == 'up' else 'down' }}">
+          {% if global_kpis.mal_dir == 'up' %}↑{% elif global_kpis.mal_dir == 'down' %}↓{% else %}•{% endif %}
+          {{ global_kpis.mal_delta }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="eg-kpi-card">
+    <div class="eg-kpi-icon eg-kpi-icon--purple">
+      {{ icon('bug', 'eg-svg-22') }}
+    </div>
+    <div class="eg-kpi-body">
+      <div class="eg-kpi-value">{{ global_kpis.safe_emails }}</div>
+      <div class="eg-kpi-bottom">
+        <span class="eg-kpi-label">Safe Emails</span>
+        <span class="eg-kpi-delta eg-delta--{{ global_kpis.safe_dir }}">
+          {% if global_kpis.safe_dir == 'up' %}↑{% elif global_kpis.safe_dir == 'down' %}↓{% else %}•{% endif %}
+          {{ global_kpis.safe_delta }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="eg-kpi-card">
+    <div class="eg-kpi-icon eg-kpi-icon--slate">
+      {{ icon('clock', 'eg-svg-22') }}
+    </div>
+    <div class="eg-kpi-body">
+      <div class="eg-kpi-value">{{ global_kpis.avg_analysis_time }}</div>
+      <div class="eg-kpi-bottom">
+        <span class="eg-kpi-label">Avg Analysis Time</span>
+        <span class="eg-kpi-delta eg-delta--{{ 'up' if global_kpis.avg_dir == 'down' else 'flat' }}">
+          {% if global_kpis.avg_dir == 'up' %}↑{% elif global_kpis.avg_dir == 'down' %}↓{% else %}•{% endif %}
+          {{ global_kpis.avg_delta }}
+        </span>
+      </div>
+    </div>
+  </div>
+</section>

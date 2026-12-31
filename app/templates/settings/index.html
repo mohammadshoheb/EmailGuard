@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Settings — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">SOC Platform Settings</span>
+    </div>
+  </div>
+
+  <div class="eg-dash-grid-equal">
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h2 class="eg-card-title">{{ icon('settings', 'eg-svg-18') }} Analyst &amp; Workspace Preferences</h2>
+      </div>
+      <form method="post" action="{{ url_for('settings.index') }}" class="eg-kv-list">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="eg-field">
+          <label class="eg-label">SOC Analyst Display Name</label>
+          <input type="text" name="analyst_name" value="{{ settings.get('analyst_name', analyst_name) }}" class="eg-input" required>
+        </div>
+        <div class="eg-field">
+          <label class="eg-label">SOC Environment Label</label>
+          <input type="text" name="soc_environment" value="{{ settings.get('soc_environment', soc_environment) }}" class="eg-input" required>
+        </div>
+        <div class="eg-field">
+          <label class="eg-label">Evidence Retention Window (Days)</label>
+          <input type="number" name="retention_days" min="7" max="3650" value="{{ settings.get('retention_days', '90') }}" class="eg-input">
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; margin-top:4px;">
+          <input type="checkbox" name="defang_display" {% if settings.get('defang_display', 'true') == 'true' %}checked{% endif %}>
+          <span>Defang URLs and domains in SOC UI (hxxps:// / [.])</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem;">
+          <input type="checkbox" name="auto_enrich_iocs" {% if settings.get('auto_enrich_iocs', 'true') == 'true' %}checked{% endif %}>
+          <span>Automatically query configured Threat Intel APIs during investigations</span>
+        </label>
+        <div style="margin-top:8px;">
+          <button type="submit" class="eg-btn eg-btn--primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="eg-card">
+      <div class="eg-card-head">
+        <h2 class="eg-card-title">{{ icon('shield_check', 'eg-svg-18') }} Platform Security &amp; Telemetry Summary</h2>
+      </div>
+      <div class="eg-kv-list">
+        <div class="eg-kv-row"><span class="eg-kv-key">Version:</span><span class="eg-kv-val">{{ app_name }} {{ app_version }}</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">CSRF Protection:</span><span class="eg-kv-val eg-inline-status--pass">Enabled (Flask-WTF)</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">Upload Quarantine:</span><span class="eg-kv-val eg-inline-status--pass">Active · Max {{ config.MAX_UPLOAD_MB }} MB</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">Investigations:</span><span class="eg-kv-val">{{ stats.investigations }}</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">Tracked IOCs:</span><span class="eg-kv-val">{{ stats.iocs }}</span></div>
+        <div class="eg-kv-row"><span class="eg-kv-key">Intel Cache Rows:</span><span class="eg-kv-val">{{ stats.cache_entries }}</span></div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

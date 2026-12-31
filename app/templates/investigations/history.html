@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from 'partials/icons.html' import icon %}
+
+{% block title %}Investigation History — {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="eg-breadcrumb-bar">
+    <div class="eg-breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">{{ icon('home', 'eg-svg-16') }}</a>
+      <span class="eg-breadcrumb-sep">/</span>
+      <span class="eg-breadcrumb-current">Investigation History &amp; Case Management</span>
+    </div>
+    <a href="{{ url_for('investigations.new_investigation') }}" class="eg-btn eg-btn--primary eg-btn--sm">New Investigation</a>
+  </div>
+
+  <div class="eg-card" style="margin-bottom: 16px;">
+    <form method="get" action="{{ url_for('investigations.history') }}" class="eg-form-grid">
+      <div class="eg-field">
+        <label class="eg-label">Search Cases</label>
+        <input type="text" name="q" value="{{ filters.q }}" class="eg-input" placeholder="UID, subject, domain, IP, hash...">
+      </div>
+      <div class="eg-field">
+        <label class="eg-label">Type</label>
+        <select name="type" class="eg-select">
+          <option value="">All Types</option>
+          {% for t in ['email', 'domain', 'ip', 'url', 'hash', 'file'] %}
+            <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t|upper }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="eg-field">
+        <label class="eg-label">Risk Level</label>
+        <select name="risk" class="eg-select">
+          <option value="">All Levels</option>
+          {% for r in ['Low', 'Medium', 'High', 'Critical'] %}
+            <option value="{{ r }}" {% if filters.risk == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="eg-field">
+        <label class="eg-label">Status</label>
+        <select name="status" class="eg-select">
+          <option value="">All Statuses</option>
+          {% for s in valid_statuses %}
+            <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="eg-field" style="justify-content: flex-end;">
+        <button type="submit" class="eg-btn eg-btn--primary">Apply Filters</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="eg-card">
+    {% if investigations %}
+      <div class="eg-table-wrap">
+        <table class="eg-table">
+          <thead>
+            <tr>
+              <th>Investigation ID</th>
+              <th>Type</th>
+              <th>Target / Subject</th>
+              <th>Risk Score</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Timestamp</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for inv in investigations %}
+              <tr>
+                <td class="eg-mono"><a href="{{ url_for('investigations.detail', uid=inv.uid) }}">{{ inv.uid }}</a></td>
+                <td><span class="eg-badge eg-badge--info">{{ inv.investigation_type|upper }}</span></td>
+                <td>{{ inv.target[:54] }}{% if inv.target|length > 54 %}…{% endif %}</td>
+                <td><span class="eg-badge eg-badge--{{ inv.risk_level|risk_theme }}">{{ inv.risk_score }}/100 · {{ inv.risk_level }}</span></td>
+                <td>{{ inv.threat_category }}</td>
+                <td><span class="eg-badge eg-badge--{{ inv.status|lower|replace(' ', '-') }}">{{ inv.status }}</span></td>
+                <td class="eg-mono">{{ inv.created_at|format_dt }}</td>
+                <td>
+                  <div class="eg-btn-row">
+                    <a href="{{ url_for('investigations.detail', uid=inv.uid) }}" class="eg-btn eg-btn--secondary eg-btn--sm">Open</a>
+                    <a href="{{ url_for('reports.download', uid=inv.uid) }}" class="eg-btn eg-btn--secondary eg-btn--sm">PDF</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="eg-empty-hero">
+        <p class="eg-kv-key">No investigation cases match your filter.</p>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
