@@ -99,8 +99,12 @@ def ensure_default_records() -> None:
         "last_heartbeat": datetime.now(timezone.utc).isoformat(),
     }
     for key, val in default_settings.items():
-        if not AppSetting.query.filter_by(key=key).first():
+        existing_row = AppSetting.query.filter_by(key=key).first()
+        if not existing_row:
             db.session.add(AppSetting(key=key, value=val))
+            changed = True
+        elif key == "analyst_name" and not (existing_row.value or "").strip():
+            existing_row.value = val
             changed = True
 
     if changed:
