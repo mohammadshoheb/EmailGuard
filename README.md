@@ -181,7 +181,7 @@ Key variables in `.env` (all optional for local development, recommended for pro
 | `DATABASE_URL` | SQLAlchemy database URI (SQLite or PostgreSQL e.g. `postgresql+psycopg2://...`) | `sqlite:///instance/emailguard.db` |
 | `EMAILGUARD_MASTER_KEY` | 32-byte URL-safe Fernet key for encrypting API keys in DB | Auto-generated in `instance/.master.key` |
 | `MAX_UPLOAD_MB` | Maximum upload size in megabytes for email/file submissions | `25` |
-| `ANALYST_NAME` | Optional default analyst profile name (leave empty to prompt each user) | Empty (`Enter your name`) |
+| `ANALYST_NAME` | Default analyst profile name displayed in the top bar | `Shoheb` |
 | `SOC_ENVIRONMENT` | Environment subtitle shown in profile menu | `Production SOC` |
 | `FLASK_HOST` | Host interface passed in `run.py` | `127.0.0.1` |
 | `FLASK_PORT` | Port passed in `run.py` | `5000` |

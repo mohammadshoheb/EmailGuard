@@ -63,7 +63,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     def inject_global_soc_context():
         """Inject shared SOC navigation metrics, unread alerts, and profile into every template."""
         from app.models import Alert
-        from app.services.bootstrap import get_active_analyst_name, get_app_settings_dict
+        from app.services.bootstrap import get_app_settings_dict
         from app.services.dashboard_service import get_top_kpi_metrics
 
         unread_alerts = (
@@ -71,14 +71,12 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         )
         unread_count = Alert.query.filter_by(is_read=False).count()
         settings = get_app_settings_dict()
-        active_analyst = get_active_analyst_name()
         return {
             "app_name": flask_app.config["APP_NAME"],
             "app_version": flask_app.config["APP_VERSION"],
             "app_subtitle": flask_app.config["APP_SUBTITLE"],
             "app_tagline": flask_app.config["APP_TAGLINE"],
-            "analyst_name": active_analyst,
-            "analyst_configured": bool(active_analyst),
+            "analyst_name": settings.get("analyst_name", flask_app.config["DEFAULT_ANALYST_NAME"]),
             "soc_environment": settings.get("soc_environment", flask_app.config["SOC_ENVIRONMENT"]),
             "defang_display": settings.get("defang_display", "true") == "true",
             "unread_alerts": unread_alerts,

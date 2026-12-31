@@ -194,35 +194,3 @@ def test_validators():
     assert identify_hash("da39a3ee5e6b4b0d3255bfef95601890afd80709")[2] == "SHA1"
     assert identify_hash("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")[2] == "SHA256"
     assert identify_hash("not-a-hash")[0] is False
-
-
-def test_dynamic_analyst_profile_enter_your_name(app, client):
-    # By default, no hardcoded analyst name is assumed; UI prompts "Enter your name"
-    home = client.get("/")
-    html = home.get_data(as_text=True)
-    assert "Enter your name" in html
-    assert "Shoheb" not in html
-
-    # Submitting a custom analyst name updates the session profile and attributes investigations
-    resp = client.post(
-        "/profile/analyst",
-        data={"analyst_name": "Aarav Verma", "action": "set"},
-        follow_redirects=True,
-    )
-    assert resp.status_code == 200
-    body = resp.get_data(as_text=True)
-    assert "Aarav Verma" in body
-    assert "Active SOC Analyst Profile Not Set" not in body
-
-    # Investigation created during this session is attributed to Aarav Verma
-    inv_resp = client.post(
-        "/url",
-        data={"target_url": "https://example.com/login"},
-        follow_redirects=True,
-    )
-    assert inv_resp.status_code == 200
-    assert "Aarav Verma" in inv_resp.get_data(as_text=True)
-
-    # Clearing profile returns to Enter your name prompt
-    clr = client.post("/profile/analyst", data={"action": "clear"}, follow_redirects=True)
-    assert "Enter your name" in clr.get_data(as_text=True)
